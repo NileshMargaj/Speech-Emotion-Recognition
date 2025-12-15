@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Speech Emotion Recognition{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Main Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-brain me-3"></i>
+                AI Speech Emotion Recognition
+            </h1>
+            <p class="lead text-muted">Analyze emotions in speech using advanced AI technology</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Upload Audio Card -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header text-center">
+                        <h4><i class="fas fa-upload me-2"></i>Upload Audio File</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'emotion_app:upload_audio' %}" enctype="multipart/form-data" id="uploadForm">
+                            {% csrf_token %}
+                            <div class="mb-4">
+                                <label for="audio_file" class="form-label fw-semibold">
+                                    <i class="fas fa-file-audio me-2"></i>Select Audio File
+                                </label>
+                                <input type="file" class="form-control" id="audio_file" name="audio_file" 
+                                       accept=".wav,.mp3,.m4a,.flac" required>
+                                <div class="form-text">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Supported: WAV, MP3, M4A, FLAC (Max: 10MB)
+                                </div>
+                            </div>
+                            
+                            <!-- Audio Preview -->
+                            <div id="audioPreview" class="mb-4" style="display: none;">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-play me-2"></i>Preview
+                                </label>
+                                <audio controls class="w-100" id="audioPlayer"></audio>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg" id="analyzeBtn">
+                                    <i class="fas fa-chart-line me-2"></i>
+                                    Analyze Emotion
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Record Audio Card -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header text-center">
+                        <h4><i class="fas fa-microphone me-2"></i>Record Audio</h4>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="mb-4">
+                            <p class="text-muted mb-3">Record your voice directly from the browser</p>
+                            
+                            <!-- Recording Status -->
+                            <div id="recordingStatus" class="mb-3">
+                                <div id="readyStatus" class="text-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Ready to record
+                                </div>
+                                <div id="recordingIndicator" class="text-danger" style="display: none;">
+                                    <span class="recording-indicator"></span>
+                                    Recording... <span id="recordingTime">00:00</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Audio Visualizer -->
+                            <div id="audioVisualizer" class="audio-visualizer mb-4" style="display: none;">
+                                <div class="bar"></div>
+                                <div class="bar"></div>
+                                <div class="bar"></div>
+                                <div class="bar"></div>
+                                <div class="bar"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recording Controls -->
+                        <div class="mb-4">
+                            <button type="button" class="btn btn-danger btn-lg me-2" id="startRecording">
+                                <i class="fas fa-microphone me-2"></i>
+                                Start Recording
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-lg" id="stopRecording" disabled>
+                                <i class="fas fa-stop me-2"></i>
+                                Stop
+                            </button>
+                        </div>
+                        
+                        <!-- Recorded Audio Preview -->
+                        <div id="recordedAudioPreview" class="mb-4" style="display: none;">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-headphones me-2"></i>Your Recording
+                            </label>
+                            <audio controls class="w-100 mb-3" id="recordedAudio"></audio>
+                            <form method="post" action="{% url 'emotion_app:upload_audio' %}" enctype="multipart/form-data" id="recordingForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="recorded_audio" id="recordedAudioData">
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success btn-lg">
+                                        <i class="fas fa-chart-line me-2"></i>
+                                        Analyze Recording
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" id="recordAgain">
+                                        <i class="fas fa-redo me-2"></i>
+                                        Record Again
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Features Section -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title text-center mb-4">
+                            <i class="fas fa-star me-2"></i>
+                            Features
+                        </h5>
+                        <div class="row text-center">
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-brain fa-2x text-primary mb-2"></i>
+                                    <h6>AI Powered</h6>
+                                    <small class="text-muted">Advanced machine learning algorithms</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-bolt fa-2x text-warning mb-2"></i>
+                                    <h6>Real-time</h6>
+                                    <small class="text-muted">Instant emotion analysis</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-shield-alt fa-2x text-success mb-2"></i>
+                                    <h6>Secure</h6>
+                                    <small class="text-muted">Your data is protected</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-chart-pie fa-2x text-info mb-2"></i>
+                                    <h6>Accurate</h6>
+                                    <small class="text-muted">High precision results</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let mediaRecorder;
+let recordedChunks = [];
+let recordingTimer;
+let recordingSeconds = 0;
+
+// Audio file preview
+document.getElementById('audio_file').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const audioPreview = document.getElementById('audioPreview');
+        const audioPlayer = document.getElementById('audioPlayer');
+        
+        const url = URL.createObjectURL(file);
+        audioPlayer.src = url;
+        audioPreview.style.display = 'block';
+    }
+});
+
+// Recording functionality
+document.getElementById('startRecording').addEventListener('click', startRecording);
+document.getElementById('stopRecording').addEventListener('click', stopRecording);
+document.getElementById('recordAgain').addEventListener('click', recordAgain);
+
+async function startRecording() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        mediaRecorder = new MediaRecorder(stream);
+        recordedChunks = [];
+        
+        mediaRecorder.ondataavailable = function(event) {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+            }
+        };
+        
+        mediaRecorder.onstop = function() {
+            const blob = new Blob(recordedChunks, { type: 'audio/wav' });
+            const url = URL.createObjectURL(blob);
+            
+            document.getElementById('recordedAudio').src = url;
+            document.getElementById('recordedAudioPreview').style.display = 'block';
+            
+            // Convert to base64 for form submission
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                document.getElementById('recordedAudioData').value = reader.result;
+            };
+            reader.readAsDataURL(blob);
+        };
+        
+        mediaRecorder.start();
+        
+        // Update UI
+        document.getElementById('startRecording').disabled = true;
+        document.getElementById('stopRecording').disabled = false;
+        document.getElementById('readyStatus').style.display = 'none';
+        document.getElementById('recordingIndicator').style.display = 'block';
+        document.getElementById('audioVisualizer').style.display = 'flex';
+        
+        // Start timer
+        recordingSeconds = 0;
+        recordingTimer = setInterval(updateRecordingTime, 1000);
+        
+    } catch (error) {
+        alert('Error accessing microphone: ' + error.message);
+    }
+}
+
+function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        
+        // Stop all tracks
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        
+        // Update UI
+        document.getElementById('startRecording').disabled = false;
+        document.getElementById('stopRecording').disabled = true;
+        document.getElementById('readyStatus').style.display = 'block';
+        document.getElementById('recordingIndicator').style.display = 'none';
+        document.getElementById('audioVisualizer').style.display = 'none';
+        
+        // Stop timer
+        clearInterval(recordingTimer);
+    }
+}
+
+function recordAgain() {
+    document.getElementById('recordedAudioPreview').style.display = 'none';
+    document.getElementById('recordedAudioData').value = '';
+    recordedChunks = [];
+}
+
+function updateRecordingTime() {
+    recordingSeconds++;
+    const minutes = Math.floor(recordingSeconds / 60);
+    const seconds = recordingSeconds % 60;
+    document.getElementById('recordingTime').textContent = 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+// Form submission with loading state
+document.getElementById('uploadForm').addEventListener('submit', function() {
+    const btn = document.getElementById('analyzeBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+    btn.disabled = true;
+});
+
+document.getElementById('recordingForm').addEventListener('submit', function() {
+    const btn = this.querySelector('button[type="submit"]');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+    btn.disabled = true;
+});
+</script>
+{% endblock %}

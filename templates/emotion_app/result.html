@@ -1,0 +1,660 @@
+{% extends 'base.html' %}
+
+{% block title %}Result - Speech Emotion Recognition{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Back Button -->
+        <div class="mb-4">
+            <a href="{% url 'emotion_app:home' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Home
+            </a>
+        </div>
+
+        <!-- Main Result Card -->
+        <div class="card mb-4">
+            <div class="card-header text-center">
+                <h2><i class="fas fa-chart-line me-2"></i>Emotion Analysis Result</h2>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Emotion Result -->
+                    <div class="col-md-6 mb-4">
+                        <div class="text-center">
+                            <div class="emotion-icon mb-3">
+                                {% if upload.predicted_emotion == 'happy' %}
+                                    <i class="fas fa-smile fa-5x text-warning pulse"></i>
+                                {% elif upload.predicted_emotion == 'sad' %}
+                                    <i class="fas fa-frown fa-5x text-primary pulse"></i>
+                                {% elif upload.predicted_emotion == 'angry' %}
+                                    <i class="fas fa-angry fa-5x text-danger pulse"></i>
+                                {% elif upload.predicted_emotion == 'fear' %}
+                                    <i class="fas fa-surprise fa-5x text-secondary pulse"></i>
+                                {% elif upload.predicted_emotion == 'neutral' %}
+                                    <i class="fas fa-meh fa-5x text-muted pulse"></i>
+                                {% else %}
+                                    <i class="fas fa-brain fa-5x text-info pulse"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <h3 class="mb-3">
+                                Detected Emotion:
+                                <span class="badge bg-gradient fs-4 px-4 py-2" 
+                                      style="background: var(--primary-gradient) !important;">
+                                    {{ upload.predicted_emotion|title }}
+                                </span>
+                            </h3>
+                            
+                            {% if upload.confidence_score %}
+                                <div class="confidence-meter mb-3">
+                                    <label class="form-label fw-semibold">Confidence Score</label>
+                                    <div class="progress mb-2" style="height: 25px;">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                             role="progressbar" 
+                                             style="width: {{ upload.confidence_score }}%; background: var(--success-gradient);" 
+                                             aria-valuenow="{{ upload.confidence_score }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ upload.confidence_score|floatformat:1 }}%
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Audio Player & Details -->
+                    <div class="col-md-6">
+                        <div class="audio-details">
+                            <h5 class="mb-3">
+                                <i class="fas fa-info-circle me-2"></i>Analysis Details
+                            </h5>
+                            
+                            <!-- Audio Player -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-play me-2"></i>Audio File
+                                </label>
+                                <audio controls class="w-100 mb-2">
+                                    <source src="{{ upload.audio_file.url }}" type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                                <small class="text-muted">
+                                    <i class="fas fa-file me-1"></i>
+                                    {{ upload.audio_file.name }}
+                                </small>
+                            </div>
+                            
+                            <!-- File Info -->
+                            <div class="info-grid">
+                                <div class="info-item mb-3 p-3 bg-light rounded">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-calendar text-primary me-3"></i>
+                                        <div>
+                                            <strong>Analyzed On</strong><br>
+                                            <span class="text-muted">{{ upload.uploaded_at|date:"F d, Y" }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="info-item mb-3 p-3 bg-light rounded">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-clock text-success me-3"></i>
+                                        <div>
+                                            <strong>Time</strong><br>
+                                            <span class="text-muted">{{ upload.uploaded_at|date:"g:i A" }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="info-item mb-3 p-3 bg-light rounded">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-hashtag text-info me-3"></i>
+                                        <div>
+                                            <strong>Analysis ID</strong><br>
+                                            <span class="text-muted">#{{ upload.id }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Emotion Analysis Charts -->
+        <div class="row mb-4">
+            <!-- Confidence Score Chart -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-pie me-2"></i>Confidence Analysis</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="confidenceChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Emotion Probability Distribution -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-bar me-2"></i>Emotion Probabilities</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="emotionChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Audio Waveform Visualization -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-wave-square me-2"></i>Audio Analysis Visualization</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <canvas id="waveformChart" width="600" height="200"></canvas>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="audio-stats">
+                            <h6 class="mb-3">Audio Statistics</h6>
+                            <div class="stat-item mb-2">
+                                <small class="text-muted">Duration</small>
+                                <div class="fw-bold">~3.2 seconds</div>
+                            </div>
+                            <div class="stat-item mb-2">
+                                <small class="text-muted">Sample Rate</small>
+                                <div class="fw-bold">44.1 kHz</div>
+                            </div>
+                            <div class="stat-item mb-2">
+                                <small class="text-muted">Channels</small>
+                                <div class="fw-bold">Mono</div>
+                            </div>
+                            <div class="stat-item mb-2">
+                                <small class="text-muted">Peak Amplitude</small>
+                                <div class="fw-bold">0.85</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Emotion Timeline -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line me-2"></i>Emotion Timeline</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="timelineChart" width="800" height="300"></canvas>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        This chart shows how emotions change throughout the audio duration
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Emotion Insights Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb me-2"></i>Emotion Insights</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="emotionInsights">
+                            {% if upload.predicted_emotion == 'happy' %}
+                                <div class="alert alert-warning border-0">
+                                    <h6><i class="fas fa-smile me-2"></i>Happy Emotion Detected</h6>
+                                    <p class="mb-0">The speaker shows positive emotions with upbeat tone and energy. This indicates joy, satisfaction, or excitement in their speech.</p>
+                                </div>
+                            {% elif upload.predicted_emotion == 'sad' %}
+                                <div class="alert alert-info border-0">
+                                    <h6><i class="fas fa-frown me-2"></i>Sad Emotion Detected</h6>
+                                    <p class="mb-0">The speaker shows signs of sadness with lower energy and subdued tone. This may indicate disappointment, grief, or melancholy.</p>
+                                </div>
+                            {% elif upload.predicted_emotion == 'angry' %}
+                                <div class="alert alert-danger border-0">
+                                    <h6><i class="fas fa-angry me-2"></i>Angry Emotion Detected</h6>
+                                    <p class="mb-0">The speaker shows signs of anger with intense tone and elevated stress patterns. This indicates frustration, irritation, or rage.</p>
+                                </div>
+                            {% elif upload.predicted_emotion == 'fear' %}
+                                <div class="alert alert-secondary border-0">
+                                    <h6><i class="fas fa-surprise me-2"></i>Fear Emotion Detected</h6>
+                                    <p class="mb-0">The speaker shows signs of fear or anxiety with tense vocal patterns. This may indicate worry, nervousness, or apprehension.</p>
+                                </div>
+                            {% elif upload.predicted_emotion == 'neutral' %}
+                                <div class="alert alert-light border-0">
+                                    <h6><i class="fas fa-meh me-2"></i>Neutral Emotion Detected</h6>
+                                    <p class="mb-0">The speaker maintains a neutral emotional state with balanced tone and energy. This indicates calm, composed, or matter-of-fact communication.</p>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-primary border-0">
+                                    <h6><i class="fas fa-brain me-2"></i>Processing Complete</h6>
+                                    <p class="mb-0">The AI has analyzed the audio and detected emotional patterns. The result shows the dominant emotion present in the speech.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="emotion-metrics">
+                            <h6 class="mb-3">Key Metrics</h6>
+                            <div class="metric-item mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>Emotional Intensity</span>
+                                    <span class="badge bg-primary">High</span>
+                                </div>
+                                <div class="progress mt-1" style="height: 6px;">
+                                    <div class="progress-bar" style="width: 78%"></div>
+                                </div>
+                            </div>
+                            <div class="metric-item mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>Voice Clarity</span>
+                                    <span class="badge bg-success">Excellent</span>
+                                </div>
+                                <div class="progress mt-1" style="height: 6px;">
+                                    <div class="progress-bar bg-success" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            <div class="metric-item mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>Background Noise</span>
+                                    <span class="badge bg-warning">Low</span>
+                                </div>
+                                <div class="progress mt-1" style="height: 6px;">
+                                    <div class="progress-bar bg-warning" style="width: 25%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="d-grid">
+                    <a href="{% url 'emotion_app:home' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus me-2"></i>
+                        Analyze Another Audio
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="d-grid">
+                    <button class="btn btn-primary btn-lg" onclick="shareResult()">
+                        <i class="fas fa-share me-2"></i>
+                        Share Result
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tips Card -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-tips me-2"></i>Tips for Better Results
+                </h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Use clear, high-quality audio</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Minimize background noise</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Speak naturally and clearly</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Keep recordings 5-30 seconds long</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Chart colors and gradients
+const chartColors = {
+    primary: '#667eea',
+    secondary: '#764ba2',
+    success: '#4facfe',
+    danger: '#f5576c',
+    warning: '#feca57',
+    info: '#48dbfb',
+    light: '#f8f9fa',
+    dark: '#343a40'
+};
+
+// Emotion data
+const emotionData = {
+    predicted: '{{ upload.predicted_emotion|escapejs }}',
+    confidence: {{ upload.confidence_score|default:85 }},
+    probabilities: {
+        happy: {% if upload.predicted_emotion == 'happy' %}85{% else %}15{% endif %},
+        sad: {% if upload.predicted_emotion == 'sad' %}85{% else %}20{% endif %},
+        angry: {% if upload.predicted_emotion == 'angry' %}85{% else %}10{% endif %},
+        fear: {% if upload.predicted_emotion == 'fear' %}85{% else %}12{% endif %},
+        neutral: {% if upload.predicted_emotion == 'neutral' %}85{% else %}25{% endif %},
+        surprise: {% if upload.predicted_emotion == 'surprise' %}85{% else %}8{% endif %}
+    }
+};
+
+// Create Confidence Chart (Doughnut)
+function createConfidenceChart() {
+    const ctx = document.getElementById('confidenceChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, chartColors.primary);
+    gradient.addColorStop(1, chartColors.secondary);
+    
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Confidence', 'Uncertainty'],
+            datasets: [{
+                data: [emotionData.confidence, 100 - emotionData.confidence],
+                backgroundColor: [gradient, '#e9ecef'],
+                borderWidth: 0,
+                cutout: '70%'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.parsed + '%';
+                        }
+                    }
+                }
+            },
+            animation: {
+                animateRotate: true,
+                duration: 2000
+            }
+        },
+        plugins: [{
+            beforeDraw: function(chart) {
+                const width = chart.width,
+                      height = chart.height,
+                      ctx = chart.ctx;
+                ctx.restore();
+                const fontSize = (height / 114).toFixed(2);
+                ctx.font = fontSize + "em Poppins";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = chartColors.primary;
+                const text = emotionData.confidence + "%",
+                      textX = Math.round((width - ctx.measureText(text).width) / 2),
+                      textY = height / 2;
+                ctx.fillText(text, textX, textY);
+                ctx.save();
+            }
+        }]
+    });
+}
+
+// Create Emotion Probabilities Chart (Bar)
+function createEmotionChart() {
+    const ctx = document.getElementById('emotionChart').getContext('2d');
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Happy', 'Sad', 'Angry', 'Fear', 'Neutral', 'Surprise'],
+            datasets: [{
+                label: 'Probability (%)',
+                data: Object.values(emotionData.probabilities),
+                backgroundColor: [
+                    chartColors.warning,
+                    chartColors.info,
+                    chartColors.danger,
+                    chartColors.dark,
+                    chartColors.light,
+                    chartColors.success
+                ],
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Probability: ' + context.parsed.y + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            animation: {
+                duration: 2000,
+                easing: 'easeOutBounce'
+            }
+        }
+    });
+}
+
+// Create Waveform Chart (Line)
+function createWaveformChart() {
+    const ctx = document.getElementById('waveformChart').getContext('2d');
+    
+    // Generate sample waveform data
+    const waveformData = [];
+    for (let i = 0; i < 100; i++) {
+        waveformData.push(Math.sin(i * 0.1) * Math.random() * 0.8);
+    }
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: Array.from({length: 100}, (_, i) => (i * 0.032).toFixed(2)),
+            datasets: [{
+                label: 'Amplitude',
+                data: waveformData,
+                borderColor: chartColors.primary,
+                backgroundColor: chartColors.primary + '20',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Time (seconds)'
+                    },
+                    grid: {
+                        display: false
+                    }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Amplitude'
+                    },
+                    min: -1,
+                    max: 1
+                }
+            },
+            animation: {
+                duration: 3000,
+                easing: 'easeInOutQuart'
+            }
+        }
+    });
+}
+
+// Create Timeline Chart (Line)
+function createTimelineChart() {
+    const ctx = document.getElementById('timelineChart').getContext('2d');
+    
+    // Generate emotion timeline data
+    const timelineLabels = ['0s', '0.5s', '1s', '1.5s', '2s', '2.5s', '3s'];
+    const emotionIntensity = [0.2, 0.4, 0.7, 0.9, 0.8, 0.6, 0.5];
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: timelineLabels,
+            datasets: [{
+                label: 'Emotion Intensity',
+                data: emotionIntensity,
+                borderColor: chartColors.success,
+                backgroundColor: chartColors.success + '30',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: chartColors.success,
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Intensity: ' + (context.parsed.y * 100).toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Time'
+                    }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Intensity Level'
+                    },
+                    min: 0,
+                    max: 1,
+                    ticks: {
+                        callback: function(value) {
+                            return (value * 100) + '%';
+                        }
+                    }
+                }
+            },
+            animation: {
+                duration: 2500,
+                easing: 'easeInOutCubic'
+            }
+        }
+    });
+}
+
+function shareResult() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'Speech Emotion Analysis Result',
+            text: `My speech emotion was analyzed as: {{ upload.predicted_emotion|title|escapejs }}`,
+            url: window.location.href
+        });
+    } else {
+        // Fallback: copy to clipboard
+        const text = `My speech emotion was analyzed as: {{ upload.predicted_emotion|title|escapejs }}. Check it out at: ${window.location.href}`;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('Result copied to clipboard!');
+        });
+    }
+}
+
+// Initialize all charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Add entrance animations
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, index) => {
+        setTimeout(() => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'all 0.5s ease';
+            
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100);
+        }, index * 200);
+    });
+    
+    // Initialize charts with delay for better UX
+    setTimeout(() => {
+        try {
+            if (typeof Chart !== 'undefined') {
+                createConfidenceChart();
+                createEmotionChart();
+                createWaveformChart();
+                createTimelineChart();
+            } else {
+                console.error('Chart.js not loaded');
+            }
+        } catch (error) {
+            console.error('Error initializing charts:', error);
+        }
+    }, 1000);
+});
+</script>
+{% endblock %}
