@@ -1,5 +1,33 @@
-venv/
+# ---------------- Python ----------------
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# ---------------- Django ----------------
 db.sqlite3
+media/
+staticfiles/
+
+# ---------------- Virtual Env ----------------
+venv/
 .env
+
+# ---------------- ML Models ----------------
+*.h5
+*.pt
+*.pth
+*.pkl
+*.joblib
+*.npy
+
+# ---------------- Audio Files ----------------
+*.wav
+*.mp3
+
+# ---------------- Logs ----------------
+*.log
+
+# ---------------- OS ----------------
+.DS_Store
+Thumbs.db
